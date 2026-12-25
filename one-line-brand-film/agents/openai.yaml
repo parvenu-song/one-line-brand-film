@@ -1,0 +1,4 @@
+interface:
+  display_name: "一线之间 · 品牌宣传片"
+  short_description: "从一个品牌名出发，让真实场景中的线条逐笔写成标志，交付可剪辑的故事短片"
+  default_prompt: "用 $one-line-brand-film 为我给出的品牌制作一支「一线之间」系列宣传片。"

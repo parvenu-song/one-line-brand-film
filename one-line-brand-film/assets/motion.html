@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>一线之间 · 动作审片</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;background:#101111;color:#f2eee7;--accent:#f4c38a;--line:#373736;--gray:#adaeab}
+body{margin:0}main{width:min(94%,1430px);margin:0 auto;padding:clamp(24px,5.5vh,78px) 0 36px}
+header,.row,.bar,figcaption,footer,.layout,.controls,.cluster{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin:0 auto 26px;border-bottom:1px solid var(--line);padding:0 0 17px} h1{margin:6px 0 0;font:550 clamp(24px,3.3vw,42px)/1.38 "Noto Serif SC",STSong,serif;letter-spacing:.02em}
+small{display:block;color:var(--accent);font-size:11px;letter-spacing:.19em;font-weight:550}
+.row,.cluster{gap:7px;justify-content:flex-start}
+button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button{border:1px solid var(--line);background:#1c1d1d;border-radius:7px;padding:6px 14px}
+button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:wait}
+button[aria-pressed=true]{background:#342b20;color:var(--accent);border-color:#9b754e}
+:is(button,input,a):focus-visible{outline:2px solid #ffe3b2;outline-offset:3px}
+#play{font-weight:600;background:#efdfc9;color:#26201a;min-width:116px}
+#scenes button b{font:12px ui-monospace,monospace;letter-spacing:.08em;margin-right:12px;color:var(--accent)}
+#scenes button{font-weight:550;padding:8px 16px}
+#layout{margin:16px 0 21px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:center}
+#layout.solo{grid-template-columns:minmax(0,1fr);max-width:min(1100px,97vh);margin-left:auto;margin-right:auto}
+#layout.solo figure:has(#old){display:none}
+figure{margin:0;min-width:0}
+.frame{position:relative;overflow:hidden;border-radius:5px;background:#090a0a}
+video{display:block;object-fit:contain;width:100%}
+figcaption{margin:9px 0 0;line-height:1.55;font-size:13px;color:var(--gray)}.tag{font-size:15px;color:#e3ddd6;font-weight:540}
+.new .tag,.stamp{color:var(--accent)}a{color:var(--gray);text-decoration:underline;text-underline-offset:4px}
+a:hover{color:#f1d5af}
+#clock,.stamp,#points button span,.stamp2{font:13px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+#clock{font-size:17px;letter-spacing:.03em}
+.rail{height:32px;position:relative;display:flex;align-items:center;margin:0 4px}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--accent);cursor:ew-resize;z-index:2;background:transparent}
+#notches{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}
+#notches i{position:absolute;height:7px;width:1px;top:1px;background:#c79960}
+.controls{margin:13px 0 21px}
+#points{display:flex;gap:8px;flex-wrap:wrap}
+#points button span{padding-left:10px;color:var(--accent)}
+#hot{min-height:1.5em;color:#f2bd7d;font-size:13px}
+footer{border-top:1px solid var(--line);margin-top:27px;padding-top:13px;color:var(--gray);font-size:13px}
+#err{color:#ffb7a4}
+[hidden]{display:none!important}
+@media(max-width:740px){main{padding-top:18px}header{margin-bottom:12px;padding-bottom:12px}#layout{grid-template-columns:1fr;gap:10px;margin:11px 0 16px}figcaption{margin-top:2px;font-size:12px}.tag{font-size:13px}button{font-size:13px;padding:6px 10px}#scenes button{padding:6px 11px}#clock{font-size:14px}.controls{margin:6px 0 14px}#play{min-width:94px}footer{margin-top:18px}.stamp2{font-size:11px}}
+</style>
+<main>
+<header><div><small>一线之间　 /　 MOTION REVIEW</small><h1 id="title"></h1></div>
+<div class="row" id="mode"><button id="both" aria-pressed="true">并排对照</button><button id="solo" aria-pressed="false">单看新版</button></div></header>
+<div class="bar"><nav id="scenes" class="row" aria-label="选择片段"></nav><span class="stamp" id="limits"></span></div>
+<section id="layout">
+<figure id="oldFig"><div class="frame"><video id="old" preload="auto" muted playsinline></video></div>
+<figcaption><span class="tag">修改前</span><a id="prior" href="#">打开原版 ↗</a></figcaption></figure>
+<figure class="new"><div class="frame"><video id="new" preload="auto" playsinline></video></div>
+<figcaption><span id="after" class="tag">修改后</span><a id="current" href="#">打开成片 ↗</a></figcaption></figure>
+</section>
+<p id="err" role="alert" hidden></p>
+<div class="bar"><span id="clock"></span><span id="hot"></span></div>
+<div class="rail"><div id="notches"></div><input id="scrub" aria-label="定位到指定帧" type="range" min="0" step="1" value="0"></div>
+<div class="controls">
+<div class="cluster"><button id="play" disabled>播放本段</button><button id="back" aria-label="上一帧">−1 帧</button><button id="next" aria-label="下一帧">+1 帧</button><button id="reset">从头看</button></div>
+<div class="cluster"><button id="normal" aria-pressed="true">原速</button><button id="half" aria-pressed="false">0.5×</button><button id="quiet" aria-pressed="false">静音</button><button id="loop" aria-pressed="false">循环</button></div>
+</div>
+<div id="points" aria-label="关键帧"></div>
+<footer><span>空格播放或暂停　 ·　 ← → 逐帧　 ·　 点击落点定位</span><span class="stamp2" id="spec"></span></footer>
+</main>
+<script>
+'use strict';
+const cfg=/*PROJECT*/null;
+const $=n=>document.getElementById(n), master=$('new'), old=$('old');
+const both=!!cfg.prior, clips=both?[master,old]:[master];
+let part=0, cursor=0, playing=false, repeating=false, restart=true, rate=1, only=!both, token=0, ready=false;
+const scene=()=>cfg.scenes[part], mark=(b,on)=>b.setAttribute('aria-pressed',String(on));
+const time=f=>(f/cfg.fps).toFixed(2)+' s';
+function error(s){$('err').textContent=s;$('err').hidden=false}
+function label(f){
+ const r=scene();cursor=Math.min(r.end-1,Math.max(r.start,f));$('scrub').value=cursor;
+ $('clock').textContent=time(cursor)+'   /   f'+cursor;
+ let info='';
+ [...$('points').children].forEach((b,i)=>{const delta=cursor-r.beats[i];mark(b,delta===0);if(Math.abs(delta)<=2)info='落点 '+(i+1)+(delta===0?'':delta>0?' 后 '+delta+' 帧':' 前 '+(-delta)+' 帧')});
+ $('hot').textContent=info;
+}
+function stop(){
+ ++token;playing=false;clips.forEach(v=>v.pause());$('play').textContent=restart?'播放本段':'继续播放';
+}
+function position(f,whole=false){
+ restart=whole;stop();label(f);
+ if(ready)for(const v of clips)v.currentTime=(cursor+.13)/cfg.fps;
+}
+function start(all=false){
+ if(!ready)return;
+ if(all||restart||cursor===scene().end-1)position(scene().start);
+ const id=++token;restart=false;playing=true;$('play').textContent='暂停';
+ const act=only?[master]:clips;
+ for(const v of act)v.playbackRate=rate;
+ Promise.all(act.map(v=>v.play())).then(()=>{
+   if(token!==id)return;
+   const sync=()=>{
+     if(!playing||token!==id)return;
+     const f=Math.floor(master.currentTime*cfg.fps+.002);
+     if(f>=scene().end||master.ended){
+       position(scene().end-1,true);
+       if(repeating)start(true);
+       return;
+     }
+     if(!only&&!old.seeking&&Math.abs(master.currentTime-old.currentTime)>1.45/cfg.fps)old.currentTime=master.currentTime;
+     label(f);requestAnimationFrame(sync);
+   };
+   sync();
+ }).catch(()=>{if(token===id){stop();error('浏览器未能同时播放。请点单看新版或打开成片。')}});
+}
+function toggle(){if(!ready)return;if(playing)position(cursor);else start()}
+function choose(i){
+ part=i;const r=scene();
+ [...$('scenes').children].forEach((b,j)=>mark(b,i===j));
+ $('limits').textContent=time(r.start)+'  —  '+time(r.end);
+ $('scrub').min=r.start;$('scrub').max=r.end-1;
+ $('points').replaceChildren();$('notches').replaceChildren();
+ r.beats.forEach((f,j)=>{
+   const b=document.createElement('button'),s=document.createElement('span');s.textContent='f'+f;
+   b.append('落点 '+(j+1),s);b.onclick=()=>position(f);$('points').append(b);
+   const n=document.createElement('i');n.style.left=(100*(f-r.start)/Math.max(1,r.end-1-r.start))+'%';$('notches').append(n);
+ });
+ position(r.beats.length===0?r.start:r.beats[0],true);
+}
+function mode(single){const resume=playing;stop();only=single;$('layout').classList.toggle('solo',single);$('oldFig').hidden=single;mark($('both'),!single);mark($('solo'),single);position(cursor,restart);if(resume)start()}
+function speed(r){rate=r;clips.forEach(v=>v.playbackRate=r);mark($('normal'),r===1);mark($('half'),r===.5)}
+$('title').textContent=cfg.title;document.title=cfg.title+' · 动作审片';$('spec').textContent=cfg.width+' × '+cfg.height+'　/　'+(+cfg.fps.toFixed(3))+' FPS';
+$('play').onclick=toggle;$('reset').onclick=()=>start(true);
+$('next').onclick=()=>position(cursor+1);$('back').onclick=()=>position(cursor-1);$('scrub').oninput=e=>position(+e.target.value);
+$('both').onclick=()=>mode(false);$('solo').onclick=()=>mode(true);$('quiet').onclick=()=>{master.muted=!master.muted;mark($('quiet'),master.muted)};
+$('normal').onclick=()=>speed(1);$('half').onclick=()=>speed(.5);$('loop').onclick=()=>{repeating=!repeating;mark($('loop'),repeating)};
+cfg.scenes.forEach((r,i)=>{const b=document.createElement('button'),s=document.createElement('b');s.textContent=String(i+1).padStart(2,'0');b.append(s,r.name);b.onclick=()=>choose(i);$('scenes').append(b)});
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target.tagName==='INPUT')return;
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();position(cursor+(e.key==='ArrowRight'?1:-1))}
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+});
+for(const v of clips){
+ v.style.aspectRatio=cfg.width+'/'+cfg.height;
+ v.addEventListener('error',()=>error('没有读到影片，请核对相对路径和本地视频格式。'));
+ v.onloadedmetadata=()=>{if(!ready&&clips.every(x=>x.readyState>=1)){ready=true;$('play').disabled=false;position(cursor,restart)}};
+ v.onclick=toggle;
+}
+$('mode').hidden=!both;if(!both)$('after').textContent='审片';
+choose(0);mode(!both);
+master.src=$('current').href=cfg.current;
+if(both)old.src=$('prior').href=cfg.prior;
+</script></html>
