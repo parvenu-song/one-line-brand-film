@@ -18,6 +18,9 @@
 
 *《接班》 · 虚构品牌「暮航」 · 12 秒离线练习*
 
+[One Line Brand Film Pro · 在 Agensi 观看 15 秒样片 / Watch the 15-second demo](https://www.agensi.io/r/PARVENUSONG?to=/skills/one-line-brand-film-pro-cinematic-logo-reveals&utm_source=github)  
+作者推广链接，符合条件的购买可为我带来佣金。I may earn a commission on qualifying purchases.
+
 ## 给安装助手
 
 本仓库根目录就是一个完整的 [Agent Skill](SKILL.md)，唯一名称为 `one-line-brand-film`。当用户明确要求安装时，优先使用当前工具的技能安装器。Codex 自带安装脚本的参数是 `--url https://github.com/parvenu-song/one-line-brand-film --path . --name one-line-brand-film`。其他环境的命令和验证步骤见 [INSTALL.md](INSTALL.md)。请按当前宿主安装，已有同名版本先做检查。
